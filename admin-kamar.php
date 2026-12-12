@@ -1,7 +1,6 @@
 <?php
 session_start();
 include 'koneksi.php';
-
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header("Location: login.php");
     exit;
@@ -69,15 +68,12 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
             <a href="admin-laporan.php">Laporan</a>
             <a href="logout.php">Logout</a>
         </aside>
-
         <main class="main-content">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
                 <h1>Data Kamar</h1>
                 <button class="btn-primary" onclick="document.getElementById('modalTambah').style.display='flex'">+ Tambah Kamar</button>
             </div>
-
             <?= $pesan; ?>
-
             <div class="table-container">
                 <table>
                     <thead>
@@ -106,10 +102,10 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
                             </td>
                             <td>
                                 <button class="btn-primary" style="padding:5px 10px; font-size:12px;" 
-                                    onclick="bukaEdit(<?= $row['id_kamar']; ?>, '<?= htmlspecialchars($row['nomor_kamar']); ?>', <?= $row['harga_sewa']; ?>, '<?= htmlspecialchars($row['fasilitas']); ?>')">
+                                    onclick="bukaEdit(<?= $row['id_kamar']; ?>, '<?= htmlspecialchars($row['nomor_kamar'], ENT_QUOTES); ?>', <?= $row['harga_sewa']; ?>, '<?= htmlspecialchars($row['fasilitas'], ENT_QUOTES); ?>')">
                                     Edit
                                 </button>
-                                <a href="admin-kamar.php?hapus=<?= $row['id_kamar']; ?>" class="btn-danger" onclick="return confirm('Yakin ingin menghapus kamar <?= $row['nomor_kamar']; ?>?')">Hapus</a>
+                                <a href="admin-kamar.php?hapus=<?= $row['id_kamar']; ?>" class="btn-danger" onclick="return confirm('Yakin ingin menghapus kamar <?= htmlspecialchars($row['nomor_kamar'], ENT_QUOTES); ?>?')">Hapus</a>
                             </td>
                         </tr>
                         <?php endwhile; ?>

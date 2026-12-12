@@ -1,7 +1,6 @@
 <?php
 session_start();
 include 'koneksi.php';
-
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header("Location: login.php");
     exit;
@@ -39,24 +38,40 @@ if (isset($_POST['edit_penghuni'])) {
     $id_kamar_lama = (int) $_POST['id_kamar_lama'];
     $id_kamar_baru = (int) $_POST['id_kamar_baru'];
 
-    mysqli_query($conn, "UPDATE penghuni SET nama = '$nama', username = '$username', password = '$password', no_hp = '$no_hp', tgl_masuk = '$tgl_masuk', id_kamar = $id_kamar_baru WHERE id_penghuni = $id_penghuni");
+    $cek_bentrok = mysqli_query(
+        $conn,
+        "SELECT id_penghuni FROM penghuni WHERE username = '$username' AND id_penghuni != $id_penghuni"
+    );
 
-    if ($id_kamar_lama !== $id_kamar_baru) {
-        mysqli_query($conn, "UPDATE kamar SET status = 'Kosong' WHERE id_kamar = $id_kamar_lama");
-        mysqli_query($conn, "UPDATE kamar SET status = 'Terisi' WHERE id_kamar = $id_kamar_baru");
+    if (mysqli_num_rows($cek_bentrok) > 0) {
+        $pesan = "<div style='background:#fee2e2; color:#dc2626; padding:12px 16px; border-radius:10px; margin-bottom:18px; font-weight:600;'>Username '$username' sudah dipakai penghuni lain!</div>";
+    } else {
+        $ok = mysqli_query(
+            $conn,
+            "UPDATE penghuni
+             SET nama = '$nama', username = '$username', password = '$password',
+                 no_hp = '$no_hp', tgl_masuk = '$tgl_masuk', id_kamar = $id_kamar_baru
+             WHERE id_penghuni = $id_penghuni"
+        );
+
+        if ($ok) {
+            if ($id_kamar_lama !== $id_kamar_baru) {
+                mysqli_query($conn, "UPDATE kamar SET status = 'Kosong' WHERE id_kamar = $id_kamar_lama");
+                mysqli_query($conn, "UPDATE kamar SET status = 'Terisi' WHERE id_kamar = $id_kamar_baru");
+            }
+            $pesan = "<div style='background:#dcfce7; color:#15803d; padding:12px 16px; border-radius:10px; margin-bottom:18px; font-weight:600;'>Data & akun login $nama berhasil diperbarui!</div>";
+        } else {
+            $pesan = "<div style='background:#fee2e2; color:#dc2626; padding:12px 16px; border-radius:10px; margin-bottom:18px; font-weight:600;'>Gagal memperbarui data penghuni.</div>";
+        }
     }
-
-    $pesan = "<div style='background:#dcfce7; color:#15803d; padding:12px 16px; border-radius:10px; margin-bottom:18px; font-weight:600;'>Data & akun login $nama berhasil diperbarui!</div>";
 }
 
 // 3. Proses Hapus Penghuni
 if (isset($_GET['hapus']) && isset($_GET['kamar'])) {
     $id_penghuni = (int) $_GET['hapus'];
     $id_kamar    = (int) $_GET['kamar'];
-
     mysqli_query($conn, "DELETE FROM penghuni WHERE id_penghuni = $id_penghuni");
     mysqli_query($conn, "UPDATE kamar SET status = 'Kosong' WHERE id_kamar = $id_kamar");
-
     header("Location: admin-penghuni.php");
     exit;
 }
@@ -88,15 +103,12 @@ $kamar_kosong_edit   = mysqli_query($conn, "SELECT * FROM kamar WHERE status = '
             <a href="admin-laporan.php">Laporan</a>
             <a href="logout.php">Logout</a>
         </aside>
-
         <main class="main-content">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
                 <h1>Data Penghuni</h1>
                 <button class="btn-primary" onclick="document.getElementById('modalTambah').style.display='flex'">+ Tambah Penghuni</button>
             </div>
-
             <?= $pesan; ?>
-
             <div class="table-container">
                 <table>
                     <thead>
@@ -197,7 +209,6 @@ $kamar_kosong_edit   = mysqli_query($conn, "SELECT * FROM kamar WHERE status = '
             <form method="POST">
                 <input type="hidden" name="id_penghuni" id="edit_id_penghuni">
                 <input type="hidden" name="id_kamar_lama" id="edit_id_kamar_lama">
-
                 <div class="form-group">
                     <label>Nama Lengkap Penghuni</label>
                     <input type="text" name="nama" id="edit_nama" required>
@@ -248,12 +259,10 @@ $kamar_kosong_edit   = mysqli_query($conn, "SELECT * FROM kamar WHERE status = '
             document.getElementById('edit_password').value = password;
             document.getElementById('edit_no_hp').value = noHp;
             document.getElementById('edit_tgl_masuk').value = tglMasuk;
-
             const opsiAwal = document.getElementById('opsiKamarSaatIni');
             opsiAwal.value = idKamar;
             opsiAwal.text = 'Tetap di Kamar ' + nomorKamar + ' (Rp ' + hargaSewa.toLocaleString('id-ID') + '/bln)';
             document.getElementById('edit_id_kamar_baru').value = idKamar;
-
             document.getElementById('modalEditPenghuni').style.display = 'flex';
         }
     </script>
