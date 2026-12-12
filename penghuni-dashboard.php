@@ -17,6 +17,9 @@ $riwayat = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id
     <meta charset="UTF-8">
     <title>Dashboard Penghuni - KOSKU</title>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        .badge-tunggu { background:#e0e7ff; color:#3730a3; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; display:inline-block; }
+    </style>
 </head>
 <body>
     <div class="wrapper">
@@ -27,7 +30,6 @@ $riwayat = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id
             <a href="penghuni-riwayat.php">Riwayat Pembayaran</a>
             <a href="logout.php">Logout</a>
         </aside>
-
         <main class="main-content">
             <h1>Dashboard Penghuni - <?= htmlspecialchars($profil['nama']); ?></h1>
             <div class="cards">
@@ -42,10 +44,9 @@ $riwayat = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id
                     <h3>Info Rekening Pembayaran</h3>
                     <p style="margin-top:8px;"><strong>Bank BCA:</strong> 123-456-7890</p>
                     <p><strong>Bank BRI:</strong> 0987-6543-2100</p>
-                    <small>A.n. Pengelola KOSKU</small>
+                    <small>A.n. Pengelola KOSKU &mdash; Konfirmasi di menu <strong>Tagihan Saya</strong></small>
                 </div>
             </div>
-
             <div class="table-container">
                 <h3>Ringkasan Pembayaran Terakhir</h3>
                 <table>
@@ -56,11 +57,19 @@ $riwayat = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id
                         <?php if (mysqli_num_rows($riwayat) > 0): ?>
                             <?php while ($b = mysqli_fetch_assoc($riwayat)): ?>
                             <tr>
-                                <td><?= htmlspecialchars($b['bulan_tagihan']); ?></td>
+                                <td><strong><?= htmlspecialchars($b['bulan_tagihan']); ?></strong></td>
                                 <td>Rp <?= number_format($b['jumlah_bayar'], 0, ',', '.'); ?></td>
                                 <td><?= htmlspecialchars($b['metode']); ?></td>
                                 <td><?= htmlspecialchars($b['tgl_bayar']); ?></td>
-                                <td style="font-weight:bold; color:<?= $b['status'] === 'Lunas' ? '#15803d' : '#dc2626'; ?>;"><?= $b['status']; ?></td>
+                                <td>
+                                    <?php if ($b['status'] === 'Lunas'): ?>
+                                        <span class="badge-lunas">Lunas</span>
+                                    <?php elseif ($b['status'] === 'Menunggu Verifikasi'): ?>
+                                        <span class="badge-tunggu">Menunggu Verifikasi</span>
+                                    <?php else: ?>
+                                        <span class="badge-belum">Belum Lunas</span>
+                                    <?php endif; ?>
+                                </td>
                             </tr>
                             <?php endwhile; ?>
                         <?php else: ?>

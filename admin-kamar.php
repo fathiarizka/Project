@@ -16,10 +16,10 @@ if (isset($_POST['tambah_kamar'])) {
 
     $cek = mysqli_query($conn, "SELECT * FROM kamar WHERE nomor_kamar = '$nomor_kamar'");
     if (mysqli_num_rows($cek) > 0) {
-        $pesan = "<div style='background:#f8d7da; color:#721c24; padding:10px; border-radius:6px; margin-bottom:15px;'>Nomor kamar $nomor_kamar sudah terdaftar!</div>";
+        $pesan = "<div style='background:#fee2e2; color:#dc2626; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Nomor kamar $nomor_kamar sudah terdaftar!</div>";
     } else {
         mysqli_query($conn, "INSERT INTO kamar (nomor_kamar, harga_sewa, fasilitas, status) VALUES ('$nomor_kamar', $harga_sewa, '$fasilitas', 'Kosong')");
-        $pesan = "<div style='background:#d4edda; color:#155724; padding:10px; border-radius:6px; margin-bottom:15px;'>Kamar $nomor_kamar berhasil ditambahkan!</div>";
+        $pesan = "<div style='background:#dcfce7; color:#15803d; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Kamar $nomor_kamar berhasil ditambahkan!</div>";
     }
 }
 
@@ -30,15 +30,20 @@ if (isset($_POST['edit_kamar'])) {
     $fasilitas  = mysqli_real_escape_string($conn, $_POST['fasilitas']);
 
     mysqli_query($conn, "UPDATE kamar SET harga_sewa = $harga_sewa, fasilitas = '$fasilitas' WHERE id_kamar = $id_kamar");
-    $pesan = "<div style='background:#d4edda; color:#155724; padding:10px; border-radius:6px; margin-bottom:15px;'>Data kamar berhasil diperbarui!</div>";
+    $pesan = "<div style='background:#dcfce7; color:#15803d; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Data kamar berhasil diperbarui!</div>";
 }
 
-// 3. Hapus Kamar
+// 3. Hapus Kamar (Cegah hapus jika kamar masih Terisi)
 if (isset($_GET['hapus'])) {
     $id_kamar = (int) $_GET['hapus'];
-    mysqli_query($conn, "DELETE FROM kamar WHERE id_kamar = $id_kamar");
-    header("Location: admin-kamar.php");
-    exit;
+    $cek_status = mysqli_fetch_assoc(mysqli_query($conn, "SELECT nomor_kamar, status FROM kamar WHERE id_kamar = $id_kamar"));
+    if ($cek_status && $cek_status['status'] === 'Terisi') {
+        $pesan = "<div style='background:#fee2e2; color:#dc2626; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Kamar " . htmlspecialchars($cek_status['nomor_kamar']) . " sedang Terisi! Pindahkan atau hapus penghuninya terlebih dahulu sebelum menghapus kamar.</div>";
+    } else {
+        mysqli_query($conn, "DELETE FROM kamar WHERE id_kamar = $id_kamar");
+        header("Location: admin-kamar.php");
+        exit;
+    }
 }
 
 $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC");
@@ -50,11 +55,9 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
     <title>Data Kamar - KOSKU</title>
     <link rel="stylesheet" href="css/style.css">
     <style>
-        .modal { display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center; }
-        .modal-content { background:white; padding:25px; border-radius:10px; width:100%; max-width:420px; }
-        .badge-lunas { background:#d4edda; color:#155724; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:bold; }
-        .badge-belum { background:#fff3cd; color:#856404; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:bold; }
-        .btn-danger { background:#e74c3c; color:white; padding:5px 10px; border-radius:4px; text-decoration:none; font-size:12px; }
+        .modal { display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(15,23,42,0.55); justify-content:center; align-items:center; }
+        .modal-content { background:white; padding:25px; border-radius:16px; width:100%; max-width:420px; }
+        .btn-danger { text-decoration:none; font-size:12px; display:inline-block; }
     </style>
 </head>
 <body>
@@ -101,7 +104,7 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
                                 <?php endif; ?>
                             </td>
                             <td>
-                                <button class="btn-primary" style="padding:5px 10px; font-size:12px;" 
+                                <button class="btn-primary" style="padding:6px 12px; font-size:12px;" 
                                     onclick="bukaEdit(<?= $row['id_kamar']; ?>, '<?= htmlspecialchars($row['nomor_kamar'], ENT_QUOTES); ?>', <?= $row['harga_sewa']; ?>, '<?= htmlspecialchars($row['fasilitas'], ENT_QUOTES); ?>')">
                                     Edit
                                 </button>
@@ -133,7 +136,7 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
                     <input type="text" name="fasilitas" placeholder="Contoh: AC, WiFi, Kasur" required>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
-                    <button type="button" onclick="document.getElementById('modalTambah').style.display='none'" style="flex:1; padding:10px; border:none; border-radius:6px; cursor:pointer;">Batal</button>
+                    <button type="button" onclick="document.getElementById('modalTambah').style.display='none'" style="flex:1; padding:10px; border:1px solid #cbd5e1; background:#f8fafc; border-radius:10px; cursor:pointer; font-weight:600;">Batal</button>
                     <button type="submit" name="tambah_kamar" class="btn-primary" style="flex:2;">Simpan Kamar</button>
                 </div>
             </form>
@@ -155,7 +158,7 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
                     <input type="text" name="fasilitas" id="edit_fasilitas" required>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
-                    <button type="button" onclick="document.getElementById('modalEdit').style.display='none'" style="flex:1; padding:10px; border:none; border-radius:6px; cursor:pointer;">Batal</button>
+                    <button type="button" onclick="document.getElementById('modalEdit').style.display='none'" style="flex:1; padding:10px; border:1px solid #cbd5e1; background:#f8fafc; border-radius:10px; cursor:pointer; font-weight:600;">Batal</button>
                     <button type="submit" name="edit_kamar" class="btn-primary" style="flex:2;">Update Kamar</button>
                 </div>
             </form>

@@ -17,6 +17,9 @@ $riwayat = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id
     <meta charset="UTF-8">
     <title>Riwayat Pembayaran - KOSKU</title>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        .badge-tunggu { background:#e0e7ff; color:#3730a3; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; display:inline-block; }
+    </style>
 </head>
 <body>
     <div class="wrapper">
@@ -27,13 +30,11 @@ $riwayat = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id
             <a href="penghuni-riwayat.php" class="active">Riwayat Pembayaran</a>
             <a href="logout.php">Logout</a>
         </aside>
-
         <main class="main-content">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
                 <h1>Riwayat Pembayaran - <?= htmlspecialchars($profil['nama']); ?></h1>
                 <button class="btn-primary" onclick="window.print()">Cetak Riwayat</button>
             </div>
-
             <div class="table-container">
                 <table>
                     <thead>
@@ -43,6 +44,7 @@ $riwayat = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id
                             <th>Bulan Tagihan</th>
                             <th>Metode Pembayaran</th>
                             <th>Nominal Dibayar</th>
+                            <th>Catatan</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -58,9 +60,12 @@ $riwayat = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id
                             <td><strong><?= htmlspecialchars($row['bulan_tagihan']); ?></strong></td>
                             <td><?= htmlspecialchars($row['metode']); ?></td>
                             <td>Rp <?= number_format($row['jumlah_bayar'], 0, ',', '.'); ?></td>
+                            <td><?= htmlspecialchars($row['catatan'] ?? '-'); ?></td>
                             <td>
                                 <?php if ($row['status'] === 'Lunas'): ?>
                                     <span class="badge-lunas">Lunas</span>
+                                <?php elseif ($row['status'] === 'Menunggu Verifikasi'): ?>
+                                    <span class="badge-tunggu">Menunggu Verifikasi</span>
                                 <?php else: ?>
                                     <span class="badge-belum">Belum Lunas</span>
                                 <?php endif; ?>
@@ -71,7 +76,7 @@ $riwayat = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id
                         else:
                         ?>
                         <tr>
-                            <td colspan="6" style="text-align:center;">Belum ada riwayat pembayaran.</td>
+                            <td colspan="7" style="text-align:center;">Belum ada riwayat pembayaran.</td>
                         </tr>
                         <?php endif; ?>
                     </tbody>

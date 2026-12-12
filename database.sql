@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS users (
     role ENUM('admin', 'penghuni') NOT NULL
 );
 
-INSERT IGNORE INTO users (username, password, role) VALUES 
+INSERT IGNORE INTO users (username, password, role) VALUES
 ('admin', 'admin123', 'admin');
 
 -- 2. Tabel Kamar
@@ -42,7 +42,7 @@ INSERT IGNORE INTO penghuni (id_penghuni, nama, username, password, no_hp, tgl_m
 (1, 'Rina', 'rina', '12345', '0812-1111-2222', '2026-01-01', 1),
 (2, 'Siti Aminah', 'siti', '12345', '0813-3333-4444', '2026-02-01', 2);
 
--- 4. Tabel Pembayaran
+-- 4. Tabel Pembayaran (Sudah disesuaikan dengan kolom catatan & status Menunggu Verifikasi)
 CREATE TABLE IF NOT EXISTS pembayaran (
     id_bayar INT AUTO_INCREMENT PRIMARY KEY,
     id_penghuni INT NOT NULL,
@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS pembayaran (
     jumlah_bayar INT NOT NULL,
     tgl_bayar DATE NOT NULL,
     metode VARCHAR(30) NOT NULL,
-    status ENUM('Lunas', 'Belum Lunas') NOT NULL,
+    catatan VARCHAR(255) NULL,
+    status ENUM('Belum Lunas', 'Menunggu Verifikasi', 'Lunas') NOT NULL DEFAULT 'Menunggu Verifikasi',
     UNIQUE KEY unik_pembayaran (id_penghuni, bulan_tagihan),
     FOREIGN KEY (id_penghuni) REFERENCES penghuni(id_penghuni) ON DELETE CASCADE
 );
