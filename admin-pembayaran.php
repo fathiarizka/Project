@@ -8,7 +8,6 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
 }
 
 $pesan = "";
-
 $daftar_bulan = [
     'Januari 2026', 'Februari 2026', 'Maret 2026', 'April 2026',
     'Mei 2026', 'Juni 2026', 'Juli 2026', 'Agustus 2026',
@@ -17,18 +16,18 @@ $daftar_bulan = [
     'Mei 2027', 'Juni 2027'
 ];
 
-// 1. Verifikasi / Update Nominal Pembayaran (untuk pengajuan penghuni atau pelunasan)
+// 1. Verifikasi Pembayaran Penghuni (Wajib Lunas Penuh)
 if (isset($_POST['verifikasi_bayar'])) {
     $id_bayar      = (int) $_POST['id_bayar'];
     $tagihan_angka = (int) $_POST['tagihan_angka'];
-    $jumlah_bayar  = (int) $_POST['jumlah_bayar'];
-    $status        = ($jumlah_bayar >= $tagihan_angka) ? 'Lunas' : 'Belum Lunas';
 
-    mysqli_query($conn, "UPDATE pembayaran SET jumlah_bayar = $jumlah_bayar, status = '$status' WHERE id_bayar = $id_bayar");
-    $pesan = "<div style='background:#dcfce7; color:#15803d; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Pembayaran berhasil diverifikasi dengan status: <strong>$status</strong>!</div>";
+    if ($id_bayar > 0 && $tagihan_angka > 0) {
+        mysqli_query($conn, "UPDATE pembayaran SET jumlah_bayar = $tagihan_angka, status = 'Lunas' WHERE id_bayar = $id_bayar");
+        $pesan = "<div style='background:#dcfce7; color:#15803d; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Pembayaran berhasil diverifikasi dan berstatus <strong>Lunas</strong>!</div>";
+    }
 }
 
-// 2. Hapus Transaksi Pembayaran (bila salah input / ditolak)
+// 2. Hapus / Tolak Transaksi Pembayaran
 if (isset($_GET['hapus'])) {
     $id_bayar = (int) $_GET['hapus'];
     mysqli_query($conn, "DELETE FROM pembayaran WHERE id_bayar = $id_bayar");
@@ -36,24 +35,30 @@ if (isset($_GET['hapus'])) {
     exit;
 }
 
-// 3. Proses Simpan Pembayaran Baru oleh Admin
+// 3. Proses Simpan Pembayaran Baru oleh Admin (Wajib Penuh)
 if (isset($_POST['simpan_bayar'])) {
     $id_penghuni   = (int) $_POST['id_penghuni'];
     $bulan_tagihan = mysqli_real_escape_string($conn, $_POST['bulan_tagihan']);
-    $tagihan_angka = (int) $_POST['tagihan_angka'];
     $jumlah_bayar  = (int) $_POST['jumlah_bayar'];
     $tgl_bayar     = mysqli_real_escape_string($conn, $_POST['tgl_bayar']);
     $metode        = mysqli_real_escape_string($conn, $_POST['metode']);
     $catatan       = mysqli_real_escape_string($conn, $_POST['catatan']);
 
-    $status = ($jumlah_bayar >= $tagihan_angka) ? 'Lunas' : 'Belum Lunas';
+    $q_tarif = mysqli_fetch_assoc(mysqli_query($conn, "SELECT kamar.harga_sewa FROM penghuni JOIN kamar ON penghuni.id_kamar = kamar.id_kamar WHERE penghuni.id_penghuni = $id_penghuni"));
+    $tarif_asli = $q_tarif ? (int) $q_tarif['harga_sewa'] : 0;
 
-    $cek = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id_penghuni AND bulan_tagihan = '$bulan_tagihan'");
-    if (mysqli_num_rows($cek) > 0) {
-        $pesan = "<div style='background:#fee2e2; color:#dc2626; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Gagal! Pembayaran penghuni ini untuk bulan $bulan_tagihan sudah tercatat sebelumnya.</div>";
+    if ($tarif_asli <= 0) {
+        $pesan = "<div style='background:#fee2e2; color:#dc2626; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Silakan pilih penghuni terlebih dahulu!</div>";
+    } elseif ($jumlah_bayar !== $tarif_asli) {
+        $pesan = "<div style='background:#fee2e2; color:#dc2626; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Gagal! Pembayaran wajib penuh sebesar Rp " . number_format($tarif_asli, 0, ',', '.') . " (tidak dapat dicicil).</div>";
     } else {
-        mysqli_query($conn, "INSERT INTO pembayaran (id_penghuni, bulan_tagihan, jumlah_bayar, tgl_bayar, metode, catatan, status) VALUES ($id_penghuni, '$bulan_tagihan', $jumlah_bayar, '$tgl_bayar', '$metode', '$catatan', '$status')");
-        $pesan = "<div style='background:#dcfce7; color:#15803d; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Pembayaran berhasil disimpan dengan status: <strong>$status</strong>!</div>";
+        $cek = mysqli_query($conn, "SELECT * FROM pembayaran WHERE id_penghuni = $id_penghuni AND bulan_tagihan = '$bulan_tagihan'");
+        if (mysqli_num_rows($cek) > 0) {
+            $pesan = "<div style='background:#fee2e2; color:#dc2626; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Gagal! Pembayaran penghuni ini untuk bulan $bulan_tagihan sudah tercatat sebelumnya.</div>";
+        } else {
+            mysqli_query($conn, "INSERT INTO pembayaran (id_penghuni, bulan_tagihan, jumlah_bayar, tgl_bayar, metode, catatan, status) VALUES ($id_penghuni, '$bulan_tagihan', $tarif_asli, '$tgl_bayar', '$metode', '$catatan', 'Lunas')");
+            $pesan = "<div style='background:#dcfce7; color:#15803d; padding:12px 16px; border-radius:10px; margin-bottom:15px; font-weight:600;'>Pembayaran penuh berhasil disimpan dengan status <strong>Lunas</strong>!</div>";
+        }
     }
 }
 
@@ -136,11 +141,11 @@ $data_bayar    = mysqli_query($conn, "SELECT pembayaran.*, penghuni.nama, kamar.
                             <td style="display:flex; gap:6px; align-items:center;">
                                 <?php if ($row['status'] !== 'Lunas'): ?>
                                     <button class="btn-primary" style="padding:5px 10px; font-size:12px;"
-                                        onclick="bukaVerifikasi(<?= $row['id_bayar']; ?>, '<?= htmlspecialchars($row['nama'], ENT_QUOTES); ?>', '<?= htmlspecialchars($row['bulan_tagihan'], ENT_QUOTES); ?>', <?= $row['harga_sewa']; ?>, <?= $row['jumlah_bayar']; ?>)">
-                                        <?= $row['status'] === 'Menunggu Verifikasi' ? 'Verifikasi' : 'Lunasi'; ?>
+                                        onclick="bukaVerifikasi(<?= $row['id_bayar']; ?>, '<?= htmlspecialchars($row['nama'], ENT_QUOTES); ?>', '<?= htmlspecialchars($row['bulan_tagihan'], ENT_QUOTES); ?>', <?= $row['harga_sewa']; ?>)">
+                                        Verifikasi
                                     </button>
                                 <?php endif; ?>
-                                <a href="admin-pembayaran.php?hapus=<?= $row['id_bayar']; ?>" class="btn-danger" onclick="return confirm('Hapus catatan pembayaran ini?')">Hapus</a>
+                                <a href="admin-pembayaran.php?hapus=<?= $row['id_bayar']; ?>" class="btn-danger" onclick="return confirm('Hapus / tolak catatan pembayaran ini?')">Hapus</a>
                             </td>
                         </tr>
                         <?php endwhile; ?>
@@ -150,31 +155,28 @@ $data_bayar    = mysqli_query($conn, "SELECT pembayaran.*, penghuni.nama, kamar.
         </main>
     </div>
 
-    <!-- Modal Verifikasi / Pelunasan Pembayaran -->
+    <!-- Modal Verifikasi Pembayaran (Wajib Lunas Penuh) -->
     <div id="modalVerifikasi" class="modal">
         <div class="modal-content">
-            <h2 style="margin-bottom:8px; font-size:20px;">Verifikasi / Update Pembayaran</h2>
+            <h2 style="margin-bottom:8px; font-size:20px;">Verifikasi Pembayaran Penuh</h2>
             <p id="infoVerifikasi" style="color:#64748b; font-size:13.5px; margin-bottom:16px;"></p>
             <form method="POST">
                 <input type="hidden" name="id_bayar" id="ver_id_bayar">
                 <input type="hidden" name="tagihan_angka" id="ver_tagihan_angka">
                 <div class="form-group">
-                    <label>Tarif Tagihan Kamar</label>
+                    <label>Nominal Pembayaran Penuh</label>
                     <input type="text" id="ver_tagihan_tampil" class="input-otomatis" readonly>
                 </div>
-                <div class="form-group">
-                    <label>Total Nominal Diterima (Rp)</label>
-                    <input type="number" name="jumlah_bayar" id="ver_jumlah_bayar" required>
-                </div>
+                <p style="font-size:13px; color:#475569; margin-bottom:14px;">Pastikan dana sebesar nominal di atas sudah masuk ke rekening/kas kos sebelum mengonfirmasi.</p>
                 <div style="display:flex; gap:10px; margin-top:16px;">
                     <button type="button" onclick="document.getElementById('modalVerifikasi').style.display='none'" style="flex:1; padding:10px; border:1px solid #cbd5e1; background:#f8fafc; border-radius:10px; cursor:pointer; font-weight:600;">Batal</button>
-                    <button type="submit" name="verifikasi_bayar" class="btn-primary" style="flex:2;">Konfirmasi & Simpan</button>
+                    <button type="submit" name="verifikasi_bayar" class="btn-primary" style="flex:2;">Konfirmasi Lunas</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Modal Form Pembayaran Semiotomatis Admin -->
+    <!-- Modal Form Pembayaran Otomatis Penuh Admin -->
     <div id="modalBayar" class="modal">
         <div class="modal-content">
             <h2 style="margin-bottom:15px;">Formulir Pembayaran Kos</h2>
@@ -196,9 +198,9 @@ $data_bayar    = mysqli_query($conn, "SELECT pembayaran.*, penghuni.nama, kamar.
                         <input type="text" id="noKamar" class="input-otomatis" readonly placeholder="-">
                     </div>
                     <div class="form-group" style="flex:1;">
-                        <label>Tagihan Bulanan (Otomatis)</label>
+                        <label>Nominal Bayar Penuh (Otomatis)</label>
                         <input type="text" id="tagihanTampil" class="input-otomatis" readonly placeholder="Rp 0">
-                        <input type="hidden" name="tagihan_angka" id="tagihanAngka" value="0">
+                        <input type="hidden" name="jumlah_bayar" id="tagihanAngka" value="0">
                     </div>
                 </div>
                 <div class="form-group">
@@ -210,10 +212,6 @@ $data_bayar    = mysqli_query($conn, "SELECT pembayaran.*, penghuni.nama, kamar.
                             </option>
                         <?php endforeach; ?>
                     </select>
-                </div>
-                <div class="form-group">
-                    <label>Jumlah Pembayaran (Input Admin)</label>
-                    <input type="number" name="jumlah_bayar" id="jumlahBayar" oninput="cekStatusOtomatis()" placeholder="Masukkan nominal bayar" required>
                 </div>
                 <div style="display:flex; gap:10px;">
                     <div class="form-group" style="flex:1;">
@@ -234,7 +232,7 @@ $data_bayar    = mysqli_query($conn, "SELECT pembayaran.*, penghuni.nama, kamar.
                     <input type="text" name="catatan" placeholder="Contoh: Lunas via transfer">
                 </div>
                 <div id="boxStatus" class="status-preview" style="background:#f1f2f6; color:#555;">
-                    Status Pembayaran: Menunggu Input...
+                    Status Pembayaran: Pilih penghuni terlebih dahulu
                 </div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button type="button" onclick="document.getElementById('modalBayar').style.display='none'" style="flex:1; padding:10px; border:1px solid #cbd5e1; background:#f8fafc; border-radius:10px; cursor:pointer; font-weight:600;">Batal</button>
@@ -245,11 +243,10 @@ $data_bayar    = mysqli_query($conn, "SELECT pembayaran.*, penghuni.nama, kamar.
     </div>
 
     <script>
-        function bukaVerifikasi(id, nama, bulan, tagihan, dibayar) {
+        function bukaVerifikasi(id, nama, bulan, tagihan) {
             document.getElementById('ver_id_bayar').value = id;
             document.getElementById('ver_tagihan_angka').value = tagihan;
             document.getElementById('ver_tagihan_tampil').value = 'Rp ' + tagihan.toLocaleString('id-ID');
-            document.getElementById('ver_jumlah_bayar').value = dibayar > 0 ? dibayar : tagihan;
             document.getElementById('infoVerifikasi').innerText = 'Penghuni: ' + nama + ' — Periode: ' + bulan;
             document.getElementById('modalVerifikasi').style.display = 'flex';
         }
@@ -258,25 +255,20 @@ $data_bayar    = mysqli_query($conn, "SELECT pembayaran.*, penghuni.nama, kamar.
             const opsi = select.options[select.selectedIndex];
             const kamar = opsi.getAttribute('data-kamar') || '-';
             const tagihan = parseInt(opsi.getAttribute('data-tagihan')) || 0;
+            const box = document.getElementById('boxStatus');
+
             document.getElementById('noKamar').value = kamar;
             document.getElementById('tagihanAngka').value = tagihan;
             document.getElementById('tagihanTampil').value = tagihan > 0 ? 'Rp ' + tagihan.toLocaleString('id-ID') : 'Rp 0';
-            cekStatusOtomatis();
-        }
-        function cekStatusOtomatis() {
-            const tagihan = parseInt(document.getElementById('tagihanAngka').value) || 0;
-            const bayar = parseInt(document.getElementById('jumlahBayar').value) || 0;
-            const box = document.getElementById('boxStatus');
-            if (tagihan === 0 || bayar === 0) {
-                box.style.background = '#f1f2f6'; box.style.color = '#555';
-                box.innerText = 'Status Pembayaran: Menunggu Input...';
-            } else if (bayar >= tagihan) {
-                box.style.background = '#dcfce7'; box.style.color = '#15803d';
-                box.innerText = 'Status Pembayaran: LUNAS';
+
+            if (tagihan > 0) {
+                box.style.background = '#dcfce7';
+                box.style.color = '#15803d';
+                box.innerText = 'Status Pembayaran: LUNAS (Bayar Penuh)';
             } else {
-                const kurang = tagihan - bayar;
-                box.style.background = '#fef3c7'; box.style.color = '#b45309';
-                box.innerText = 'Status Pembayaran: BELUM LUNAS (Kurang Rp ' + kurang.toLocaleString('id-ID') + ')';
+                box.style.background = '#f1f2f6';
+                box.style.color = '#555';
+                box.innerText = 'Status Pembayaran: Pilih penghuni terlebih dahulu';
             }
         }
     </script>

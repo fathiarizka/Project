@@ -1,14 +1,16 @@
 <?php
 session_start();
 include 'koneksi.php';
-
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header("Location: login.php");
     exit;
 }
 
 $filter_bulan = isset($_GET['bulan']) ? mysqli_real_escape_string($conn, $_GET['bulan']) : '';
-$where = $filter_bulan !== '' ? "WHERE pembayaran.bulan_tagihan = '$filter_bulan'" : "";
+$where = "WHERE pembayaran.status = 'Lunas'";
+if ($filter_bulan !== '') {
+    $where .= " AND pembayaran.bulan_tagihan = '$filter_bulan'";
+}
 
 $daftar_bulan = [
     'Januari 2026', 'Februari 2026', 'Maret 2026', 'April 2026',
@@ -61,7 +63,7 @@ $riwayat = mysqli_query($conn, "SELECT pembayaran.*, penghuni.nama, kamar.nomor_
                 <div class="card"><h3>Rata-Rata Pembayaran</h3><p class="harga">Rp <?= number_format($rekap['rata_rata'], 0, ',', '.'); ?></p></div>
             </div>
             <div class="table-container">
-                <h3>Rincian Pemasukan</h3>
+                <h3>Rincian Pemasukan (Status Lunas)</h3>
                 <table>
                     <thead>
                         <tr><th>No</th><th>Tanggal</th><th>Penghuni</th><th>Kamar</th><th>Bulan Tagihan</th><th>Nominal</th><th>Status</th></tr>
@@ -75,7 +77,7 @@ $riwayat = mysqli_query($conn, "SELECT pembayaran.*, penghuni.nama, kamar.nomor_
                             <td><?= htmlspecialchars($r['nomor_kamar']); ?></td>
                             <td><?= htmlspecialchars($r['bulan_tagihan']); ?></td>
                             <td>Rp <?= number_format($r['jumlah_bayar'], 0, ',', '.'); ?></td>
-                            <td><strong><?= $r['status']; ?></strong></td>
+                            <td><span class="badge-lunas"><?= htmlspecialchars($r['status']); ?></span></td>
                         </tr>
                         <?php endwhile; ?>
                     </tbody>

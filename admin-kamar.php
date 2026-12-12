@@ -47,6 +47,13 @@ if (isset($_GET['hapus'])) {
 }
 
 $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC");
+
+$daftar_fasilitas = [
+    "AC, Kamar Mandi Dalam",
+    "AC",
+    "Kipas Angin, Kamar Mandi Dalam",
+    "Kipas Angin"
+];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -64,12 +71,30 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
     <div class="wrapper">
         <aside class="sidebar">
             <h2>KOSKU</h2>
-            <a href="admin-dashboard.php">Dashboard</a>
-            <a href="admin-kamar.php" class="active">Data Kamar</a>
-            <a href="admin-penghuni.php">Data Penghuni</a>
-            <a href="admin-pembayaran.php">Pembayaran</a>
-            <a href="admin-laporan.php">Laporan</a>
-            <a href="logout.php">Logout</a>
+            <a href="admin-dashboard.php">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                Dashboard
+            </a>
+            <a href="admin-kamar.php" class="active">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+                Data Kamar
+            </a>
+            <a href="admin-penghuni.php">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Data Penghuni
+            </a>
+            <a href="admin-pembayaran.php">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                Pembayaran
+            </a>
+            <a href="admin-laporan.php">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                Laporan
+            </a>
+            <a href="logout.php">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                Logout
+            </a>
         </aside>
         <main class="main-content">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
@@ -132,8 +157,13 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
                     <input type="number" name="harga_sewa" placeholder="Contoh: 600000" required>
                 </div>
                 <div class="form-group">
-                    <label>Fasilitas</label>
-                    <input type="text" name="fasilitas" placeholder="Contoh: AC, WiFi, Kasur" required>
+                    <label>Fasilitas Utama <small style="font-weight:400; color:var(--text-muted);">(Sudah termasuk Kasur, Lemari & WiFi)</small></label>
+                    <select name="fasilitas" required>
+                        <option value="" disabled selected>-- Pilih Tipe Fasilitas --</option>
+                        <?php foreach ($daftar_fasilitas as $fas): ?>
+                            <option value="<?= htmlspecialchars($fas); ?>"><?= htmlspecialchars($fas); ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button type="button" onclick="document.getElementById('modalTambah').style.display='none'" style="flex:1; padding:10px; border:1px solid #cbd5e1; background:#f8fafc; border-radius:10px; cursor:pointer; font-weight:600;">Batal</button>
@@ -154,8 +184,12 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
                     <input type="number" name="harga_sewa" id="edit_harga" required>
                 </div>
                 <div class="form-group">
-                    <label>Fasilitas</label>
-                    <input type="text" name="fasilitas" id="edit_fasilitas" required>
+                    <label>Fasilitas Utama <small style="font-weight:400; color:var(--text-muted);">(Sudah termasuk Kasur, Lemari & WiFi)</small></label>
+                    <select name="fasilitas" id="edit_fasilitas" required>
+                        <?php foreach ($daftar_fasilitas as $fas): ?>
+                            <option value="<?= htmlspecialchars($fas); ?>"><?= htmlspecialchars($fas); ?></option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button type="button" onclick="document.getElementById('modalEdit').style.display='none'" style="flex:1; padding:10px; border:1px solid #cbd5e1; background:#f8fafc; border-radius:10px; cursor:pointer; font-weight:600;">Batal</button>
@@ -170,7 +204,23 @@ $data_kamar = mysqli_query($conn, "SELECT * FROM kamar ORDER BY nomor_kamar ASC"
             document.getElementById('edit_id_kamar').value = id;
             document.getElementById('judulEditKamar').innerText = nomor;
             document.getElementById('edit_harga').value = harga;
-            document.getElementById('edit_fasilitas').value = fasilitas;
+
+            const selectFas = document.getElementById('edit_fasilitas');
+            let ada = false;
+            for (let i = 0; i < selectFas.options.length; i++) {
+                if (selectFas.options[i].value === fasilitas) {
+                    ada = true;
+                    break;
+                }
+            }
+            if (!ada && fasilitas !== '') {
+                const opt = document.createElement('option');
+                opt.value = fasilitas;
+                opt.text = fasilitas;
+                selectFas.add(opt);
+            }
+            selectFas.value = fasilitas;
+
             document.getElementById('modalEdit').style.display = 'flex';
         }
     </script>
